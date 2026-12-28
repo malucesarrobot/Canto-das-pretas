@@ -8263,7 +8263,7 @@ const authorData = {
   "24 Horas de Amor":"Exaltasamba","Telegrama":"Exaltasamba",
   "Separação":"Exaltasamba","Gamei":"Exaltasamba",
 };
-function getAuthor(song) { const t=song.title; return authorData[t]||authorData[_normTitle(t)]||'Autor(a) desconhecido(a)'; }
+function getAuthor(song) { const t=song.title; return song.artist||authorData[t]||authorData[_normTitle(t)]||'Autor(a) desconhecido(a)'; }
 
 /* ══════════════════════
    TRANSPOSE — mostra tom resultante
@@ -10945,5 +10945,43 @@ it.forEach(function(v){var m=v.link.match(/#key=(\d+)/);var b=el('button',nome(v
 function acordada(){if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(function(){});}
 document.addEventListener('visibilitychange',acordada);document.addEventListener('pointerdown',acordada);
 })();
-</script></body>
+</script><!-- Adicionar música colando a cifra -->
+<script>
+(function(){
+function el(t,txt,css){var e=document.createElement(t);if(txt)e.textContent=txt;if(css)e.style.cssText=css;return e;}
+var CAMPO='box-sizing:border-box;width:100%;padding:12px;font-size:16px;border:1px solid var(--border,#888);border-radius:8px;background:#fff;color:#111';
+var BOTAO='flex:1;padding:13px;font-size:16px;font-weight:bold;border-radius:8px;border:1px solid var(--border,#888);cursor:pointer';
+var tela=el('div','','display:none;position:fixed;inset:0;z-index:10030;background:var(--bg,#fff);color:var(--text,#111);flex-direction:column;gap:8px;padding:12px;box-sizing:border-box');
+var nome=el('input','',CAMPO),autor=el('input','',CAMPO),tom=el('select','',CAMPO),
+texto=el('textarea','',CAMPO+';flex:1;min-height:0;font-family:"Courier Prime",monospace;font-size:14px;white-space:pre;resize:none'),
+aviso=el('div','','font-size:14px;min-height:18px'),linha=el('div','','display:flex;gap:8px'),
+cancelar=el('button','Cancelar',BOTAO+';background:transparent;color:inherit'),salvar=el('button','💾 Salvar no repertório',BOTAO+';background:#d7b35a;color:#111');
+nome.placeholder='Título da música';autor.placeholder='Autor';texto.placeholder='Cole aqui a letra com a cifra';
+texto.setAttribute('wrap','off');texto.spellcheck=false;
+['','C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B','Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'].forEach(function(t){var o=el('option',t?'Tom '+t:'Tom (opcional)');o.value=t;tom.appendChild(o);});
+linha.appendChild(cancelar);linha.appendChild(salvar);
+[el('strong','➕ Nova música'),nome,autor,tom,texto,aviso,linha].forEach(function(e){tela.appendChild(e);});
+document.body.appendChild(tela);
+var botao=el('button','➕ Adicionar música com cifra');botao.type='button';botao.className='cifra-search-btn';botao.style.marginTop='8px';
+var secao=document.querySelector('#tab-ensaio .ensaio-section');if(secao)secao.appendChild(botao);
+botao.onclick=function(){aviso.textContent='';tela.style.display='flex';};
+cancelar.onclick=function(){tela.style.display='none';};
+salvar.onclick=function(){
+  var t=nome.value.trim(),a=autor.value.trim(),c=texto.value.replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/\t/g,'    ').replace(/^\n+|\s+$/g,'');
+  if(!t||!a||!c){aviso.textContent='Preencha o título, o autor e a cifra.';return;}
+  var k=verifiedSongTitleKey,mesmos=songs.filter(function(s){return k(s.title)===k(t)||k(s.title)===k(t+' — '+a);});
+  var completo=mesmos.length?t+' — '+a:t;
+  if(mesmos.some(function(s){return k(s.title)===k(t+' — '+a)||k(getAuthor(s))===k(a);})){aviso.textContent='Essa música desse autor já está no repertório.';return;}
+  var id=Date.now(),musica={id:id,bloco:26,title:completo,artist:a,key:tom.value,content:c,_extra:true};
+  salvar.disabled=true;aviso.textContent='Salvando…';
+  db.ref('extra_songs/'+id).set(musica).then(function(){
+    salvar.disabled=false;tela.style.display='none';nome.value=autor.value=tom.value=texto.value='';
+    if(!songs.some(function(s){return s.id===id;}))songs.push(musica);
+    var busca=document.getElementById('search-input');if(busca)busca.value='';
+    buildList('');toggleSidebar(false);selectSong(id,false);notify('✅ Adicionada ao repertório');
+  }).catch(function(e){salvar.disabled=false;aviso.textContent='❌ Não salvou ('+(e.code||e.message)+'). O texto continua aqui.';});
+};
+})();
+</script>
+</body>
 </html>
