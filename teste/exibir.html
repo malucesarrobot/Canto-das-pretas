@@ -34,7 +34,7 @@ $('titulo').textContent=aviso+' · Fonte: Cifra Club';$('f').src=u;$('palco').st
 $('abrir').onclick=function(){if(!abrir($('l').value,'Só na sua tela'))alert('Cole um link do Cifra Club');};
 $('fechar').onclick=function(){$('palco').style.display='none';$('f').removeAttribute('src');};
 $('exibir').onclick=function(){envio='enviando…';diag();
-fetch(CANAL+'/publish?message='+encodeURIComponent(atual)).then(function(r){envio=r.ok?'✓ saiu':'❌ recusado, código '+r.status;diag();})
+fetch(CANAL,{method:'POST',mode:'no-cors',body:atual}).then(function(){envio='pedido enviado';diag();})
 .catch(function(e){envio='❌ não saiu ('+e.message+')';diag();});};
 var es=new EventSource(CANAL+'/sse');
 es.onopen=function(){canal='🟢';diag();$('estado').textContent='🟢 Conectado';};
