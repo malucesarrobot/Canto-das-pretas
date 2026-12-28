@@ -19,6 +19,9 @@ button{background:#eee;color:#111}
 <button data-u="https://www.cifraclub.com.br/beth-carvalho/folhas-secas/">Música B — Folhas Secas</button>
 <input id="l" type="url" placeholder="Ou cole um link do Cifra Club">
 <button id="abrir">Abrir o link colado</button>
+<h1>🕘 Já exibidas</h1>
+<p>Toque para exibir de novo para todas.</p>
+<div id="hist"></div>
 </main>
 <div id="palco"><div id="barra"><span id="titulo"></span><button id="fechar">✕</button></div>
 <div id="diag" style="padding:8px;background:#ffe9b0;font-size:14px">Envio: ainda não tocou · Recebidos: 0</div>
@@ -39,12 +42,20 @@ $('titulo').textContent=aviso+' · Fonte: Cifra Club';$('f').src=u;$('palco').st
 [].forEach.call(document.querySelectorAll('[data-u]'),function(b){b.onclick=function(){abrir(b.dataset.u,'Só na sua tela');};});
 $('abrir').onclick=function(){if(!abrir($('l').value,'Só na sua tela'))alert('Cole um link do Cifra Club');};
 $('fechar').onclick=function(){$('palco').style.display='none';$('f').removeAttribute('src');};
-$('exibir').onclick=function(){envio='enviando…';diag();
-ref.set({link:atual,ts:firebase.database.ServerValue.TIMESTAMP}).then(function(){envio='✓ saiu';diag();})
-.catch(function(e){envio='❌ não saiu ('+e.code+')';diag();});};
+function nome(link){try{var p=decodeURIComponent(new URL(link).pathname).split('/').filter(Boolean).map(function(x){return x.replace(/-/g,' ');});
+return p.length>1?p[1]+' — '+p[0]:p.join(' ')||link;}catch(e){return link;}}
+function chave(link){return link.replace(/^https:\/\/[^\/]+/,'').replace(/[^A-Za-z0-9]+/g,'_');}
+function enviar(){envio='enviando…';diag();var item={link:atual,ts:firebase.database.ServerValue.TIMESTAMP},u={atual:item};u['historico/'+chave(atual)]=item;
+ref.update(u).then(function(){envio='✓ saiu';diag();}).catch(function(e){envio='❌ não saiu ('+e.code+')';diag();});}
+$('exibir').onclick=enviar;
+function listar(s){var itens=[];s.forEach(function(c){var v=c.val();if(v&&valido(v.link))itens.push(v);});
+itens.sort(function(a,b){return b.ts-a.ts;});$('hist').textContent=itens.length?'':'Nenhuma ainda.';
+itens.forEach(function(v){var b=document.createElement('button');b.textContent=nome(v.link);
+b.onclick=function(){if(abrir(v.link,'Só na sua tela'))enviar();};$('hist').appendChild(b);});}
 $('entrar').onclick=function(){firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){$('estado').textContent='❌ Login: '+e.code;});};
-function ouvir(){ref.off();var primeira=true,quem=firebase.auth().currentUser.email;
-ref.on('value',function(s){canal='🟢 Conectado · '+quem;var v=s.val();
+function ouvir(){ref.child('atual').off();ref.child('historico').off();
+ref.child('historico').on('value',listar,function(){});var primeira=true,quem=firebase.auth().currentUser.email;
+ref.child('atual').on('value',function(s){canal='🟢 Conectado · '+quem;var v=s.val();
 if(v&&(!primeira||Math.abs(Date.now()-v.ts)<60000)){recebidos++;abrir(v.link,'📡 No ar');}primeira=false;diag();},
 function(e){canal='🔴 Sem permissão ('+e.code+') · '+quem;diag();});}
 function acordada(){if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(function(){});}
