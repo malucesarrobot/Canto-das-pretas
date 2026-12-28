@@ -43,11 +43,12 @@ $('exibir').onclick=function(){envio='enviando…';diag();
 ref.set({link:atual,ts:firebase.database.ServerValue.TIMESTAMP}).then(function(){envio='✓ saiu';diag();})
 .catch(function(e){envio='❌ não saiu ('+e.code+')';diag();});};
 $('entrar').onclick=function(){firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){$('estado').textContent='❌ Login: '+e.code;});};
-function ouvir(){ref.off();firebase.database().ref('.info/serverTimeOffset').once('value').then(function(o){
-inicio=Date.now()+(o.val()||0);
-ref.on('value',function(s){canal='🟢 Conectado';var v=s.val();
-if(v&&v.ts>inicio-5000){recebidos++;abrir(v.link,'📡 No ar');}diag();},
-function(e){canal='🔴 Sem permissão ('+e.code+'). Falta a regra no Firebase.';diag();});});}
+function ouvir(){ref.off();var primeira=true,quem=firebase.auth().currentUser.email;
+ref.on('value',function(s){canal='🟢 Conectado · '+quem;var v=s.val();
+if(v&&(!primeira||Math.abs(Date.now()-v.ts)<60000)){recebidos++;abrir(v.link,'📡 No ar');}primeira=false;diag();},
+function(e){canal='🔴 Sem permissão ('+e.code+') · '+quem;diag();});}
+function acordada(){if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(function(){});}
+document.addEventListener('visibilitychange',acordada);document.addEventListener('pointerdown',acordada);acordada();
 firebase.auth().onAuthStateChanged(function(u){$('entrar').style.display=u?'none':'block';
 if(u){canal='conectando como '+u.email;diag();ouvir();}else{canal='Entre com sua conta do app';diag();}});
 </script></body></html>
