@@ -12,10 +12,13 @@ button{display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:
 </style></head><body>
 <main>
 <h1>Teste: a cifra aparece aqui dentro?</h1>
-<p>Faça os 3 testes. Em cada um, espere 10 segundos e responda o que viu dentro da <b>moldura laranja</b>.</p>
+<p>Faça os testes. Em cada um, espere 10 segundos e responda o que viu dentro da <b>moldura laranja</b>.</p>
 <button data-n="0">TESTE 1 — Cifra comum (Cifra Club)</button>
 <button data-n="1">TESTE 2 — Folha para imprimir (Cifra Club)</button>
 <button data-n="2">TESTE 3 — Outro site (Cifras.com.br)</button>
+<button data-n="3">TESTE 4 — Mesmo link pedindo tom A</button>
+<button data-n="4">TESTE 5 — Mesmo link pedindo tom B</button>
+<p>Nos testes 4 e 5, olhe a palavra <b>Tom:</b> na cifra e veja se ela muda de um para o outro.</p>
 <p><b>Resultado</b> (copie e me mande):</p>
 <div id="resumo"></div>
 </main>
@@ -26,8 +29,10 @@ button{display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:
 var T=[
 ['TESTE 1 — Cifra comum','https://www.cifraclub.com.br/almir-guineto/conselho/'],
 ['TESTE 2 — Folha para imprimir','https://www.cifraclub.com.br/almir-guineto/conselho/imprimir.html'],
-['TESTE 3 — Outro site','https://www.cifras.com.br/']];
-var R=['não feito','não feito','não feito'],atual=0;
+['TESTE 3 — Outro site','https://www.cifras.com.br/'],
+['TESTE 4 — Tom A','https://www.cifraclub.com.br/almir-guineto/conselho/#key=2'],
+['TESTE 5 — Tom B','https://www.cifraclub.com.br/almir-guineto/conselho/#key=7']];
+var R=T.map(function(){return 'não feito';}),atual=0;
 function $(i){return document.getElementById(i);}
 function resumo(){$('resumo').textContent=T.map(function(t,i){return t[0]+': '+R[i];}).join('\n');}
 [].forEach.call(document.querySelectorAll('[data-n]'),function(b){b.onclick=function(){
