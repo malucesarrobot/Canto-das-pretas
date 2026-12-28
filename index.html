@@ -10983,5 +10983,38 @@ salvar.onclick=function(){
 };
 })();
 </script>
+<!-- Escolher o set list ao adicionar a música -->
+<script>
+(function(){
+function el(t,txt,css){var e=document.createElement(t);if(txt)e.textContent=txt;if(css)e.style.cssText=css;return e;}
+var BT='box-sizing:border-box;width:100%;padding:14px;margin:4px 0;font-size:16px;border:1px solid var(--border,#888);border-radius:8px;background:#fff;color:#111;text-align:left;flex-shrink:0';
+var tela=el('div','','display:none;position:fixed;inset:0;z-index:10030;background:var(--bg,#fff);color:var(--text,#111);flex-direction:column;overflow-y:auto;padding:12px;box-sizing:border-box');
+document.body.appendChild(tela);
+function fechar(){tela.style.display='none';}
+function colocar(slId,song){
+  var sl=setlistsCache[slId];if(!sl){notify('Esse set list não existe mais');return fechar();}
+  var itens=Object.values(sl.items||sl.songs||{});
+  itens.push({id:song.id,repId:activeRep,title:song.title,key:song.key||''});
+  sl.items=itens;setlistsRef.child(slId+'/items').set(itens).catch(function(){notify('❌ Não salvou no set list');});
+  renderSetlists();fechar();notify('📋 Adicionada em '+sl.name);
+}
+window.addToSetlist=function(){
+  var song=selectedId===null?null:songs.find(function(s){return s.id===selectedId;});
+  if(!song)return notify('Selecione uma música primeiro');
+  tela.textContent='';
+  tela.appendChild(el('strong','Em qual set list colocar "'+song.title+'"?','margin-bottom:8px'));
+  Object.keys(setlistsCache).filter(function(i){return setlistsCache[i];}).sort(function(a,b){return (setlistsCache[b].createdAt||0)-(setlistsCache[a].createdAt||0);}).forEach(function(i){
+    var sl=setlistsCache[i],ja=Object.values(sl.items||sl.songs||{}).some(function(x){return x&&x.id===song.id&&x.repId===activeRep;});
+    var b=el('button',sl.name+(sl.date?' · '+sl.date:'')+(ja?'  ✓ já está':''),BT);b.type='button';b.disabled=ja;if(ja)b.style.opacity='.55';
+    b.onclick=function(){colocar(i,song);};tela.appendChild(b);});
+  var nome=el('input','',BT),novo=el('button','➕ Criar set list e adicionar',BT+';background:#d7b35a;text-align:center'),sair=el('button','Cancelar',BT+';text-align:center');
+  nome.placeholder='Nome de um set list novo';novo.type=sair.type='button';
+  novo.onclick=function(){var n=nome.value.trim();if(!n)return nome.focus();var i='sl_'+Date.now(),sl={name:n,date:new Date().toLocaleDateString('pt-BR'),createdAt:Date.now()};
+    setlistsCache[i]=sl;setlistsRef.child(i).set(sl);colocar(i,song);};
+  sair.onclick=fechar;[nome,novo,sair].forEach(function(e){tela.appendChild(e);});
+  tela.style.display='flex';
+};
+})();
+</script>
 </body>
 </html>
