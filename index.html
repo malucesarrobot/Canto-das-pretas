@@ -10880,5 +10880,22 @@ function renderGuestList() {
   };
 })();
 </script>
+<script>
+// Mantém a tela acesa enquanto o app está visível.
+(function () {
+  if (!('wakeLock' in navigator)) return;
+  let trava = null, pedindo = false;
+  async function manterAcesa() {
+    if (pedindo || document.visibilityState !== 'visible' || (trava && !trava.released)) return;
+    pedindo = true;
+    try { trava = await navigator.wakeLock.request('screen'); }
+    catch (e) { console.warn('Tela acesa indisponível:', e); }
+    finally { pedindo = false; }
+  }
+  document.addEventListener('visibilitychange', manterAcesa);
+  document.addEventListener('pointerdown', manterAcesa);
+  manterAcesa();
+})();
+</script>
 </body>
 </html>
