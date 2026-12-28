@@ -20,22 +20,24 @@ button{background:#eee;color:#111}
 <button id="abrir">Abrir o link colado</button>
 </main>
 <div id="palco"><div id="barra"><span id="titulo"></span><button id="fechar">✕</button></div>
+<div id="diag" style="padding:8px;background:#ffe9b0;font-size:14px">Envio: ainda não tocou · Recebidos: 0</div>
 <iframe id="f" title="Cifra" sandbox="allow-scripts allow-same-origin"></iframe>
 <button id="exibir">📡 EXIBIR</button></div>
 <script>
-var CANAL='https://ntfy.sh/cdp-teste-be01b5e280f94717',atual='';
+var envio='ainda não tocou',recebidos=0,canal='conectando',CANAL='https://ntfy.sh/cdp-teste-be01b5e280f94717',atual='';
 function $(i){return document.getElementById(i);}
+function diag(){$('diag').textContent='Canal: '+canal+' · Envio: '+envio+' · Recebidos: '+recebidos;}
 function valido(t){try{var u=new URL(String(t).trim());return u.protocol==='https:'&&/^(www\.|m\.)?cifraclub\.com\.br$/.test(u.hostname)?u.href:'';}catch(e){return '';}}
 function abrir(link,aviso){var u=valido(link);if(!u)return false;atual=u;
 $('titulo').textContent=aviso+' · Fonte: Cifra Club';$('f').src=u;$('palco').style.display='flex';return true;}
 [].forEach.call(document.querySelectorAll('[data-u]'),function(b){b.onclick=function(){abrir(b.dataset.u,'Só na sua tela');};});
 $('abrir').onclick=function(){if(!abrir($('l').value,'Só na sua tela'))alert('Cole um link do Cifra Club');};
 $('fechar').onclick=function(){$('palco').style.display='none';$('f').removeAttribute('src');};
-$('exibir').onclick=function(){var b=$('exibir');b.textContent='Enviando…';
-fetch(CANAL+'/publish?message='+encodeURIComponent(atual)).then(function(r){if(!r.ok)throw new Error('código '+r.status);b.textContent='✓ Enviado';})
-.catch(function(e){b.textContent='❌ Falhou: '+e.message;}).then(function(){setTimeout(function(){b.textContent='📡 EXIBIR';},2000);});};
+$('exibir').onclick=function(){envio='enviando…';diag();
+fetch(CANAL+'/publish?message='+encodeURIComponent(atual)).then(function(r){envio=r.ok?'✓ saiu':'❌ recusado, código '+r.status;diag();})
+.catch(function(e){envio='❌ não saiu ('+e.message+')';diag();});};
 var es=new EventSource(CANAL+'/sse');
-es.onopen=function(){$('estado').textContent='🟢 Conectado';};
-es.onerror=function(){$('estado').textContent='🔴 Sem conexão';};
-es.onmessage=function(e){try{abrir(JSON.parse(e.data).message,'📡 No ar');}catch(x){}};
+es.onopen=function(){canal='🟢';diag();$('estado').textContent='🟢 Conectado';};
+es.onerror=function(){canal='🔴';diag();$('estado').textContent='🔴 Sem conexão';};
+es.onmessage=function(e){recebidos++;diag();try{abrir(JSON.parse(e.data).message,'📡 No ar');}catch(x){}};
 </script></body></html>
