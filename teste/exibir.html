@@ -23,7 +23,7 @@ button{background:#eee;color:#111}
 <p>Toque para exibir de novo para todas.</p>
 <div id="hist"></div>
 </main>
-<div id="palco"><div id="barra"><span id="titulo"></span><button id="fechar">✕</button></div>
+<div id="palco"><div id="barra"><span id="titulo"></span><select id="tom" aria-label="Tom" style="font-size:16px;padding:8px"></select><button id="fechar">✕</button></div>
 <div id="diag" style="padding:8px;background:#ffe9b0;font-size:14px">Envio: ainda não tocou · Recebidos: 0</div>
 <iframe id="f" title="Cifra" sandbox="allow-scripts allow-same-origin"></iframe>
 <button id="exibir">📡 EXIBIR</button></div>
@@ -37,20 +37,23 @@ function $(i){return document.getElementById(i);}
 function diag(){$('diag').textContent='Canal: '+canal+' · Envio: '+envio+' · Recebidos: '+recebidos;
 $('estado').textContent=canal;}
 function valido(t){try{var u=new URL(String(t).trim());return u.protocol==='https:'&&/^(www\.|m\.)?cifraclub\.com\.br$/.test(u.hostname)?u.href:'';}catch(e){return '';}}
-function abrir(link,aviso){var u=valido(link);if(!u)return false;atual=u;
-$('titulo').textContent=aviso+' · Fonte: Cifra Club';$('f').src=u;$('palco').style.display='flex';return true;}
+function abrir(link,aviso){var u=valido(link);if(!u)return false;atual=u;var m=u.match(/#key=(\d+)/);$('tom').value=m?m[1]:'';
+$('titulo').textContent=aviso+' · Fonte: Cifra Club';var v=$('f'),n=v.cloneNode(false);n.src=u;v.replaceWith(n);$('palco').style.display='flex';return true;}
 [].forEach.call(document.querySelectorAll('[data-u]'),function(b){b.onclick=function(){abrir(b.dataset.u,'Só na sua tela');};});
 $('abrir').onclick=function(){if(!abrir($('l').value,'Só na sua tela'))alert('Cole um link do Cifra Club');};
 $('fechar').onclick=function(){$('palco').style.display='none';$('f').removeAttribute('src');};
 function nome(link){try{var p=decodeURIComponent(new URL(link).pathname).split('/').filter(Boolean).map(function(x){return x.replace(/-/g,' ');});
 return p.length>1?p[1]+' — '+p[0]:p.join(' ')||link;}catch(e){return link;}}
-function chave(link){return link.replace(/^https:\/\/[^\/]+/,'').replace(/[^A-Za-z0-9]+/g,'_');}
+function chave(link){return link.split('#')[0].replace(/^https:\/\/[^\/]+/,'').replace(/[^A-Za-z0-9]+/g,'_');}
 function enviar(){envio='enviando…';diag();var item={link:atual,ts:firebase.database.ServerValue.TIMESTAMP},u={atual:item};u['historico/'+chave(atual)]=item;
 ref.update(u).then(function(){envio='✓ saiu';diag();}).catch(function(e){envio='❌ não saiu ('+e.code+')';diag();});}
 $('exibir').onclick=enviar;
+var TONS=['A','Bb','B','C','C#','D','Eb','E','F','F#','G','Ab'];
+['Tom original'].concat(TONS).forEach(function(t,i){var o=document.createElement('option');o.value=i?String(i-1):'';o.textContent=i?'Tom '+t:t;$('tom').appendChild(o);});
+$('tom').onchange=function(){var t=$('tom').value;abrir(atual.split('#')[0]+(t===''?'':'#key='+t),'Só na sua tela');};
 function listar(s){var itens=[];s.forEach(function(c){var v=c.val();if(v&&valido(v.link))itens.push(v);});
 itens.sort(function(a,b){return b.ts-a.ts;});$('hist').textContent=itens.length?'':'Nenhuma ainda.';
-itens.forEach(function(v){var b=document.createElement('button');b.textContent=nome(v.link);
+itens.forEach(function(v){var b=document.createElement('button');var m=v.link.match(/#key=(\d+)/);b.textContent=nome(v.link)+(m&&TONS[m[1]]?' · Tom '+TONS[m[1]]:'');
 b.onclick=function(){if(abrir(v.link,'Só na sua tela'))enviar();};$('hist').appendChild(b);});}
 $('entrar').onclick=function(){firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){$('estado').textContent='❌ Login: '+e.code;});};
 function ouvir(){ref.child('atual').off();ref.child('historico').off();
