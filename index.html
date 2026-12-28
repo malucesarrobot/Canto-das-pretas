@@ -9350,6 +9350,9 @@ let _cifraResult = null;
 function openCifraSearch() {
   document.getElementById('cifra-search-panel').classList.add('open');
   document.getElementById('cifra-query').focus();
+  driveCache = null;
+  document.getElementById('drive-results').textContent = '';
+  document.getElementById('cifra-ia-btn').style.display = isOwner() ? '' : 'none';
   document.getElementById('cifra-result-area').style.display = 'none';
   document.getElementById('cifra-loading').style.display = 'none';
   document.getElementById('cifra-actions').style.display = 'none';
@@ -9357,6 +9360,71 @@ function openCifraSearch() {
 function closeCifraSearch() {
   document.getElementById('cifra-search-panel').classList.remove('open');
   _cifraResult = null;
+}
+
+// ─── CIFRAS NO DRIVE ──────────────────────────────────────────
+// Cole aqui o endereço /exec do Apps Script (ver apps-script/Code.gs).
+const DRIVE_SCRIPT_URL = '';
+const FONTES = { 'cifra club':'Cifra Club', 'cifraclub':'Cifra Club', 'cifras.com.br':'Cifras.com.br', 'cifras':'Cifras.com.br' };
+let driveCache = null;
+
+// Fonte: link na descrição do arquivo; senão, o último trecho do nome.
+function fonteDaCifra(arq) {
+  const link = (arq.descricao || '').match(/https?:\/\/[^\s]+/);
+  if (link) {
+    try { return { nome: new URL(link[0]).hostname.replace(/^www\./,''), url: link[0] }; } catch(e) {}
+  }
+  const partes = arq.nome.replace(/\.pdf$/i,'').split(' - ');
+  return { nome: FONTES[normStr(partes[partes.length-1])] || 'não informada', url: '' };
+}
+
+function linkExterno(texto, url) {
+  const a = document.createElement('a');
+  a.textContent = texto; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  a.style.color = 'var(--gold)';
+  return a;
+}
+
+async function buscarNoDrive() {
+  const q = normStr(document.getElementById('cifra-query').value);
+  const box = document.getElementById('drive-results');
+  if (!DRIVE_SCRIPT_URL) { box.textContent = 'A pasta do Drive ainda não foi conectada.'; return; }
+  if (!authUser) { box.textContent = 'Entre com sua conta para buscar.'; return; }
+  box.textContent = '⏳ Buscando na pasta...';
+  try {
+    if (!driveCache) {
+      const token = await authUser.getIdToken();
+      // text/plain evita a pré-verificação CORS, que o Apps Script não responde.
+      const r = await fetch(DRIVE_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify({ token }) });
+      const data = await r.json();
+      if (data.erro) throw new Error(data.erro);
+      driveCache = data.arquivos || [];
+    }
+    const termos = q.split(/\s+/).filter(Boolean);
+    const achados = driveCache
+      .filter(a => termos.every(t => normStr(a.nome).includes(t)))
+      .sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    box.textContent = achados.length ? '' : 'Nada na pasta. Procure em um dos sites acima.';
+    achados.forEach(arq => {
+      const item = document.createElement('div');
+      item.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border);font-size:.82rem;';
+      item.appendChild(linkExterno('📄 ' + arq.nome, arq.url));
+      const f = fonteDaCifra(arq);
+      const rod = document.createElement('div');
+      rod.style.cssText = 'font-size:.72rem;color:var(--text-muted);';
+      rod.append('Fonte: ', f.url ? linkExterno(f.nome, f.url) : f.nome);
+      item.appendChild(rod);
+      box.appendChild(item);
+    });
+  } catch(e) {
+    box.textContent = '❌ ' + e.message;
+  }
+}
+
+function buscarNoSite(dominio) {
+  const q = document.getElementById('cifra-query').value.trim();
+  if (!q) return notify('Digite o nome da música');
+  window.open('https://www.google.com/search?q=' + encodeURIComponent('site:' + dominio + ' ' + q), '_blank', 'noopener');
 }
 
 async function buscarCifra() {
@@ -9395,6 +9463,7 @@ REGRAS — NUNCA QUEBRE ESTAS:
     });
     
     const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
     const text = (data.content || [])
       .filter(b => b.type === 'text')
       .map(b => b.text).join('\n').trim();
@@ -10716,8 +10785,16 @@ function renderGuestList() {
       <div class="cifra-panel-title">🔍 Buscar Cifra</div>
       <div class="cifra-input-row">
         <input type="text" id="cifra-query" placeholder="Nome, artista ou trecho de letra..." autocomplete="off">
-        <button type="button" onclick="buscarCifra()">Buscar</button>
+        <button type="button" onclick="buscarNoDrive()">Buscar</button>
       </div>
+      <div class="cifra-actions" style="margin-bottom:10px;">
+        <button type="button" class="cifra-cancel-btn" onclick="buscarNoSite('cifraclub.com.br')">Cifra Club</button>
+        <button type="button" class="cifra-cancel-btn" onclick="buscarNoSite('cifras.com.br')">Cifras.com.br</button>
+        <button type="button" class="cifra-cancel-btn" id="cifra-ia-btn" onclick="buscarCifra()">✨ IA</button>
+        <button type="button" class="cifra-cancel-btn" onclick="closeCifraSearch()">Fechar</button>
+      </div>
+      <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:10px;">Salve o PDF na pasta como: Música - Artista - Tom - Fonte.pdf</div>
+      <div id="drive-results" style="margin-bottom:10px;"></div>
       <div id="cifra-result-area" class="cifra-result-area" style="display:none;"></div>
       <div id="cifra-loading" class="cifra-loading" style="display:none;">⏳ Buscando...</div>
       <div id="cifra-actions" class="cifra-actions" style="display:none;">
