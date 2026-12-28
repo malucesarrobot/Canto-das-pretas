@@ -8957,6 +8957,14 @@ function applyLiveSong(val, manual) {
     return;
   }
 
+  if (typeof val === 'object' && val.link) {
+    broadcastId = null;
+    updateBroadcastButton();
+    mostrarCifraNoAr(val);
+    return;
+  }
+  fecharCifraNoAr();
+
   const rawId = (typeof val === 'object') ? val.id : val;
   const id = (typeof rawId === 'string' && /^\d+$/.test(rawId)) ? parseInt(rawId, 10) : rawId;
   const repId = (typeof val === 'object' && Number.isInteger(val.repId)) ? val.repId : 0;
@@ -9425,6 +9433,41 @@ function buscarNoSite(dominio) {
   const q = document.getElementById('cifra-query').value.trim();
   if (!q) return notify('Digite o nome da música');
   window.open('https://www.google.com/search?q=' + encodeURIComponent('site:' + dominio + ' ' + q), '_blank', 'noopener');
+}
+
+// Só páginas https dos dois sites são espelhadas.
+function siteDaCifra(endereco) {
+  try {
+    const u = new URL(String(endereco).trim());
+    const host = u.hostname.replace(/^(www|m)\./, '');
+    const nome = { 'cifraclub.com.br':'Cifra Club', 'cifras.com.br':'Cifras.com.br' }[host];
+    return u.protocol === 'https:' && nome ? { nome, url: u.href } : null;
+  } catch(e) { return null; }
+}
+
+function espelharCifra() {
+  const site = siteDaCifra(document.getElementById('cifra-link').value);
+  if (!site) return notify('Cole um link do Cifra Club ou Cifras.com.br');
+  songRef.set({ link: site.url, ts: Date.now() })
+    .then(() => { document.getElementById('cifra-link').value = ''; notify('📡 No ar'); })
+    .catch(err => notify('❌ Erro: ' + err.message));
+}
+
+function mostrarCifraNoAr(val) {
+  const site = siteDaCifra(val.link);
+  if (!site) return;
+  closeCifraSearch();
+  document.getElementById('cifra-no-ar-fonte').textContent = 'No ar · Fonte: ' + site.nome;
+  const botao = document.getElementById('cifra-no-ar-botao');
+  botao.href = site.url;
+  botao.textContent = 'Ver em ' + site.nome;
+  document.getElementById('cifra-no-ar-frame').src = site.url;
+  document.getElementById('cifra-no-ar').style.display = 'flex';
+}
+
+function fecharCifraNoAr() {
+  document.getElementById('cifra-no-ar').style.display = 'none';
+  document.getElementById('cifra-no-ar-frame').removeAttribute('src');
 }
 
 async function buscarCifra() {
@@ -10795,6 +10838,10 @@ function renderGuestList() {
       </div>
       <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:10px;">Salve o PDF na pasta como: Música - Artista - Tom - Fonte.pdf</div>
       <div id="drive-results" style="margin-bottom:10px;"></div>
+      <div class="cifra-input-row">
+        <input type="url" id="cifra-link" placeholder="Cole o link da cifra (Cifra Club)" autocomplete="off">
+        <button type="button" onclick="espelharCifra()">📡 Espelhar</button>
+      </div>
       <div id="cifra-result-area" class="cifra-result-area" style="display:none;"></div>
       <div id="cifra-loading" class="cifra-loading" style="display:none;">⏳ Buscando...</div>
       <div id="cifra-actions" class="cifra-actions" style="display:none;">
@@ -10806,6 +10853,17 @@ function renderGuestList() {
         <button type="button" class="cifra-cancel-btn" onclick="closeCifraSearch()">Cancelar</button>
       </div>
     </div>
+  </div>
+
+  <!-- ═══ CIFRA NO AR (página do site de origem) ═══ -->
+  <div id="cifra-no-ar" style="display:none;position:fixed;inset:0;z-index:9000;flex-direction:column;background:var(--bg-card);">
+    <div style="display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--border);">
+      <span id="cifra-no-ar-fonte" style="flex:1;font-size:.8rem;color:var(--text-muted);"></span>
+      <a id="cifra-no-ar-botao" target="_blank" rel="noopener" style="padding:9px 12px;border-radius:8px;background:var(--gold);color:#1a1209;font-weight:700;font-size:.82rem;text-decoration:none;"></a>
+      <button type="button" class="cifra-cancel-btn" style="padding:9px 12px;border-radius:8px;" onclick="fecharCifraNoAr()">✕</button>
+    </div>
+    <div style="font-size:.7rem;color:var(--text-muted);padding:4px 10px;">Se a página não aparecer abaixo, toque no botão acima.</div>
+    <iframe id="cifra-no-ar-frame" title="Cifra no site de origem" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer-when-downgrade" style="flex:1;border:0;background:#fff;"></iframe>
   </div>
 
   <!-- ═══ SALVAR TOM CONFIRM ═══ -->
