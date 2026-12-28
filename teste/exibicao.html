@@ -1,0 +1,21 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de exibição — não é o app</title>
+<style>body{margin:0;font-family:sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh}
+div{padding:8px;display:flex;gap:6px;flex-wrap:wrap}input{flex:1;min-width:180px;padding:10px}
+button{padding:10px}p{margin:0;padding:0 8px 6px;font-size:13px}iframe{flex:1;border:2px solid #999}</style></head><body>
+<div><input id="l" type="url" value="https://www.cifraclub.com.br/almir-guineto/conselho/">
+<button id="a">Abrir aqui dentro</button></div>
+<div><button data-u="https://www.cifraclub.com.br/almir-guineto/conselho/">Cifra Club</button>
+<button data-u="https://www.cifraclub.com.br/almir-guineto/conselho/imprimir.html">Cifra Club impressão</button>
+<button data-u="https://www.cifras.com.br/">Cifras.com.br</button></div>
+<p>Se o quadro ficar em branco ou com erro, o site não permite aparecer dentro do app.</p>
+<iframe id="f" title="Teste" sandbox="allow-scripts allow-same-origin"></iframe>
+<script>
+var l=document.getElementById('l'),f=document.getElementById('f');
+function abrir(){try{var u=new URL(l.value.trim());
+if(u.protocol==='https:'&&/^(www\.|m\.)?(cifraclub|cifras)\.com\.br$/.test(u.hostname))f.src=u.href;
+else alert('Use um link do Cifra Club ou Cifras.com.br');}catch(e){alert('Link inválido');}}
+document.getElementById('a').onclick=abrir;
+[].forEach.call(document.querySelectorAll('[data-u]'),function(b){b.onclick=function(){l.value=b.dataset.u;abrir();};});
+</script></body></html>
