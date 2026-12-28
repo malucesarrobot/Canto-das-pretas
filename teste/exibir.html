@@ -1,0 +1,41 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de Exibir — não é o app</title>
+<style>
+body{margin:0;font-family:sans-serif;font-size:16px}main{padding:12px}h1{font-size:19px;margin:0 0 6px}
+button,input{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;font-size:16px;border:1px solid #555;border-radius:8px}
+button{background:#eee;color:#111}
+#palco{display:none;position:fixed;inset:0;flex-direction:column;background:#fff}
+#barra{display:flex;gap:8px;align-items:center;padding:8px}#titulo{flex:1;font-weight:bold;font-size:14px}
+#fechar{width:auto;margin:0;padding:8px 14px}iframe{flex:1;border:0}
+#exibir{position:fixed;right:12px;top:64px;width:auto;background:#c60;color:#fff;border:0;border-radius:28px;font-weight:bold;box-shadow:0 2px 10px #0006}
+</style></head><body>
+<main>
+<h1>Teste com dois celulares</h1>
+<p id="estado">Conectando…</p>
+<p>Abra esta página nos dois. Em um, escolha uma música e toque no botão laranja <b>📡 EXIBIR</b>. No outro, não toque em nada.</p>
+<button data-u="https://www.cifraclub.com.br/almir-guineto/conselho/">Música A — Conselho</button>
+<button data-u="https://www.cifraclub.com.br/beth-carvalho/folhas-secas/">Música B — Folhas Secas</button>
+<input id="l" type="url" placeholder="Ou cole um link do Cifra Club">
+<button id="abrir">Abrir o link colado</button>
+</main>
+<div id="palco"><div id="barra"><span id="titulo"></span><button id="fechar">✕</button></div>
+<iframe id="f" title="Cifra" sandbox="allow-scripts allow-same-origin"></iframe>
+<button id="exibir">📡 EXIBIR</button></div>
+<script>
+var CANAL='https://ntfy.sh/cdp-teste-be01b5e280f94717',atual='';
+function $(i){return document.getElementById(i);}
+function valido(t){try{var u=new URL(String(t).trim());return u.protocol==='https:'&&/^(www\.|m\.)?cifraclub\.com\.br$/.test(u.hostname)?u.href:'';}catch(e){return '';}}
+function abrir(link,aviso){var u=valido(link);if(!u)return false;atual=u;
+$('titulo').textContent=aviso+' · Fonte: Cifra Club';$('f').src=u;$('palco').style.display='flex';return true;}
+[].forEach.call(document.querySelectorAll('[data-u]'),function(b){b.onclick=function(){abrir(b.dataset.u,'Só na sua tela');};});
+$('abrir').onclick=function(){if(!abrir($('l').value,'Só na sua tela'))alert('Cole um link do Cifra Club');};
+$('fechar').onclick=function(){$('palco').style.display='none';$('f').removeAttribute('src');};
+$('exibir').onclick=function(){var b=$('exibir');b.textContent='Enviando…';
+fetch(CANAL,{method:'POST',body:atual}).then(function(r){if(!r.ok)throw 0;b.textContent='✓ Enviado';})
+.catch(function(){b.textContent='❌ Falhou';}).then(function(){setTimeout(function(){b.textContent='📡 EXIBIR';},2000);});};
+var es=new EventSource(CANAL+'/sse');
+es.onopen=function(){$('estado').textContent='🟢 Conectado';};
+es.onerror=function(){$('estado').textContent='🔴 Sem conexão';};
+es.onmessage=function(e){try{abrir(JSON.parse(e.data).message,'📡 No ar');}catch(x){}};
+</script></body></html>
