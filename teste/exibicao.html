@@ -1,21 +1,39 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Teste de exibição — não é o app</title>
-<style>body{margin:0;font-family:sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh}
-div{padding:8px;display:flex;gap:6px;flex-wrap:wrap}input{flex:1;min-width:180px;padding:10px}
-button{padding:10px}p{margin:0;padding:0 8px 6px;font-size:13px}iframe{flex:1;border:2px solid #999}</style></head><body>
-<div><input id="l" type="url" value="https://www.cifraclub.com.br/almir-guineto/conselho/">
-<button id="a">Abrir aqui dentro</button></div>
-<div><button data-u="https://www.cifraclub.com.br/almir-guineto/conselho/">Cifra Club</button>
-<button data-u="https://www.cifraclub.com.br/almir-guineto/conselho/imprimir.html">Cifra Club impressão</button>
-<button data-u="https://www.cifras.com.br/">Cifras.com.br</button></div>
-<p>Se o quadro ficar em branco ou com erro, o site não permite aparecer dentro do app.</p>
+<title>Teste — não é o app</title>
+<style>
+body{margin:0;font-family:sans-serif;font-size:16px}
+main{padding:12px}h1{font-size:19px;margin:0 0 6px}
+button{display:block;width:100%;padding:14px;margin:8px 0;font-size:16px;border:1px solid #555;border-radius:8px;background:#eee;color:#111;text-align:left}
+#palco{display:none;position:fixed;inset:0;flex-direction:column;background:#fff}
+#titulo{padding:10px;font-weight:bold}iframe{flex:1;border:4px dashed #c60}
+.resp{display:flex;gap:8px;padding:8px}.resp button{margin:0;text-align:center}
+#resumo{white-space:pre-wrap;background:#f4f4f4;padding:10px;border-radius:8px}
+</style></head><body>
+<main>
+<h1>Teste: a cifra aparece aqui dentro?</h1>
+<p>Faça os 3 testes. Em cada um, espere 10 segundos e responda o que viu dentro da <b>moldura laranja</b>.</p>
+<button data-n="0">TESTE 1 — Cifra comum (Cifra Club)</button>
+<button data-n="1">TESTE 2 — Folha para imprimir (Cifra Club)</button>
+<button data-n="2">TESTE 3 — Outro site (Cifras.com.br)</button>
+<p><b>Resultado</b> (copie e me mande):</p>
+<div id="resumo"></div>
+</main>
+<div id="palco"><div id="titulo"></div>
 <iframe id="f" title="Teste" sandbox="allow-scripts allow-same-origin"></iframe>
+<div class="resp"><button id="sim">✅ Vi a cifra</button><button id="nao">❌ Branco ou erro</button></div></div>
 <script>
-var l=document.getElementById('l'),f=document.getElementById('f');
-function abrir(){try{var u=new URL(l.value.trim());
-if(u.protocol==='https:'&&/^(www\.|m\.)?(cifraclub|cifras)\.com\.br$/.test(u.hostname))f.src=u.href;
-else alert('Use um link do Cifra Club ou Cifras.com.br');}catch(e){alert('Link inválido');}}
-document.getElementById('a').onclick=abrir;
-[].forEach.call(document.querySelectorAll('[data-u]'),function(b){b.onclick=function(){l.value=b.dataset.u;abrir();};});
+var T=[
+['TESTE 1 — Cifra comum','https://www.cifraclub.com.br/almir-guineto/conselho/'],
+['TESTE 2 — Folha para imprimir','https://www.cifraclub.com.br/almir-guineto/conselho/imprimir.html'],
+['TESTE 3 — Outro site','https://www.cifras.com.br/']];
+var R=['não feito','não feito','não feito'],atual=0;
+function $(i){return document.getElementById(i);}
+function resumo(){$('resumo').textContent=T.map(function(t,i){return t[0]+': '+R[i];}).join('\n');}
+[].forEach.call(document.querySelectorAll('[data-n]'),function(b){b.onclick=function(){
+atual=+b.dataset.n;$('titulo').textContent=T[atual][0];$('f').src=T[atual][1];$('palco').style.display='flex';};});
+function responder(v){R[atual]=v;$('palco').style.display='none';$('f').removeAttribute('src');resumo();}
+$('sim').onclick=function(){responder('vi a cifra');};
+$('nao').onclick=function(){responder('branco ou erro');};
+resumo();
 </script></body></html>
