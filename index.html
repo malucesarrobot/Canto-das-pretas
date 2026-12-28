@@ -10887,11 +10887,11 @@ var TONS=['A','Bb','B','C','C#','D','Eb','E','F','F#','G','Ab'];
 function el(t,txt,css){var e=document.createElement(t);if(txt)e.textContent=txt;if(css)e.style.cssText=css;return e;}
 var BT='box-sizing:border-box;width:100%;padding:13px;margin:5px 0;font-size:16px;border:1px solid #888;border-radius:8px;background:#eee;color:#111;text-align:left';
 var painel=el('div','','display:none;position:fixed;inset:0;z-index:99990;background:#fff;color:#111;overflow:auto;padding:12px;font-family:sans-serif');
-var fecharP=el('button','✕ Voltar ao app',BT),q=el('input','',BT),buscar=el('button','1. 🔍 Procurar no Cifra Club',BT+';background:#d7b35a;text-align:center'),
-colar=el('button','2. 📋 Colar o link copiado e abrir',BT+';background:#d7b35a;text-align:center'),
-aviso=el('p','Na página do Cifra Club, abra a música, copie o endereço e volte aqui.'),link=el('input','',BT),abrirL=el('button','Abrir o link colado',BT),hist=el('div');
-q.placeholder='Nome da música ou trecho da letra';link.placeholder='Se o botão 2 não colar, cole o link aqui';
-[fecharP,q,buscar,colar,aviso,link,abrirL,el('h3','🕘 Já exibidas'),hist].forEach(function(e){painel.appendChild(e);});
+var fecharP=el('button','✕ Voltar ao app',BT),q=el('input','',BT),buscar=el('button','🔍 Buscar música',BT+';background:#d7b35a;text-align:center'),res=el('div'),noSite=el('button','Não achou? Procurar no site',BT),
+colar=el('button','📋 Colar o link copiado e abrir',BT),
+aviso=el('p'),link=el('input','',BT),abrirL=el('button','Abrir o link colado',BT),hist=el('div');
+q.placeholder='Nome da música ou trecho da letra';link.placeholder='Ou cole o link aqui';
+[fecharP,q,buscar,aviso,res,noSite,colar,link,abrirL,el('h3','🕘 Já exibidas'),hist].forEach(function(e){painel.appendChild(e);});
 var palco=el('div','','display:none;position:fixed;inset:0;z-index:99995;flex-direction:column;background:#fff;color:#111;font-family:sans-serif');
 var barra=el('div','','display:flex;gap:8px;align-items:center;padding:8px'),titulo=el('span','','flex:1;font-weight:bold;font-size:14px'),
 tom=el('select','','font-size:16px;padding:8px'),x=el('button','✕','padding:8px 14px;font-size:16px'),status=el('div','','padding:0 8px;font-size:13px'),
@@ -10912,8 +10912,22 @@ ref().update(u).then(function(){status.textContent='✓ Exibida para todas';}).c
 function botaoCifra(l,rotulo){var b=el('button',rotulo,BT);b.onclick=function(){abrir(l,'Só na sua tela');};return b;}
 function pesquisar(){var t=q.value.trim();if(!t){aviso.textContent='Digite o nome ou um trecho.';return;}
 window.open('https://www.cifraclub.com.br/?q='+encodeURIComponent(t),'_blank','noopener');}
+function achados(data){var vistos={},out=[];(data.content||[]).forEach(function(b){if(b.type!=='web_search_tool_result'||!Array.isArray(b.content))return;
+b.content.forEach(function(r){try{var u=new URL(r.url);if(u.protocol!=='https:')return;var cc=/(^|\.)cifraclub\.com\.br$/.test(u.hostname),cf=/(^|\.)cifras\.com\.br$/.test(u.hostname);if(!cc)return;
+var path=u.pathname.replace(/\/letra\/?$/,'/').replace(/\/imprimir\.html$/,'/');if(path.split('/').filter(Boolean).length<2)return;
+var l='https://'+u.hostname+path;if(!vistos[l]){vistos[l]=1;out.push({link:l,cc:cc,titulo:(r.title||l).replace(/\s*\(letra da música\)/i,'').replace(/\s*-\s*Cifra Club\s*$/i,'')});}}catch(e){}});});return out;}
+async function automatica(){var t=q.value.trim();if(!t)return;res.textContent='';aviso.textContent='Buscando…';
+try{var k;try{k=(await firebase.database().ref('config/anthropicKey').once('value')).val();}catch(e){}
+if(!k){aviso.textContent='A busca automática só funciona na conta da Malu. Toque em "Procurar no site", copie o endereço da música e cole abaixo.';return;}
+var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:300,tools:[{type:'web_search_20250305',name:'web_search',max_uses:2,allowed_domains:['cifraclub.com.br']}],
+system:'Pesquise a página da cifra da música pedida (nome ou trecho da letra). Não transcreva letra nem acordes. Responda apenas: ok.',messages:[{role:'user',content:'cifra '+t}]})});
+var d=await r.json();if(!r.ok)throw new Error((d.error&&d.error.message)||('código '+r.status));
+var l=achados(d);aviso.textContent=l.length?'Toque para abrir:':'Nada encontrado. Tente outro trecho ou procure no site.';
+l.forEach(function(a){if(a.cc)res.appendChild(botaoCifra(a.link,a.titulo));else{var s=el('a','↗ '+a.titulo+' (Cifras.com.br: só abre no site, não exibe)','display:block;margin:10px 0');s.href=a.link;s.target='_blank';s.rel='noopener';res.appendChild(s);}});
+}catch(e){aviso.textContent='❌ Erro na busca: '+e.message;}}
 function colado(t){var m=String(t||'').match(/https:\/\/\S+/);if(m&&abrir(m[0],'Só na sua tela'))return true;aviso.textContent='Não achei um link do Cifra Club. Copie o endereço da música.';return false;}
-buscar.onclick=pesquisar;q.onkeydown=function(e){if(e.key==='Enter')pesquisar();};
+buscar.onclick=automatica;noSite.onclick=pesquisar;q.onkeydown=function(e){if(e.key==='Enter')automatica();};
 colar.onclick=function(){if(!navigator.clipboard||!navigator.clipboard.readText){aviso.textContent='Cole o link no campo abaixo.';return;}
 navigator.clipboard.readText().then(colado).catch(function(){aviso.textContent='O celular não liberou a cópia. Cole o link no campo abaixo.';});};
 abrirL.onclick=function(){colado(link.value);};
