@@ -1,0 +1,53 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste de Exibir — não é o app</title>
+<style>
+body{margin:0;font-family:sans-serif;font-size:16px}main{padding:12px}h1{font-size:19px;margin:0 0 6px}
+button,input{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;font-size:16px;border:1px solid #555;border-radius:8px}
+button{background:#eee;color:#111}
+#palco{display:none;position:fixed;inset:0;flex-direction:column;background:#fff}
+#barra{display:flex;gap:8px;align-items:center;padding:8px}#titulo{flex:1;font-weight:bold;font-size:14px}
+#fechar{width:auto;margin:0;padding:8px 14px}iframe{flex:1;border:0}
+#exibir{position:fixed;right:12px;top:64px;width:auto;background:#c60;color:#fff;border:0;border-radius:28px;font-weight:bold;box-shadow:0 2px 10px #0006}
+</style></head><body>
+<main>
+<h1>Teste com dois celulares</h1>
+<p id="estado">Conectando…</p>
+<button id="entrar" style="display:none">Entrar com Google</button>
+<p>Abra esta página nos dois. Em um, escolha uma música e toque no botão laranja <b>📡 EXIBIR</b>. No outro, não toque em nada.</p>
+<button data-u="https://www.cifraclub.com.br/almir-guineto/conselho/">Música A — Conselho</button>
+<button data-u="https://www.cifraclub.com.br/beth-carvalho/folhas-secas/">Música B — Folhas Secas</button>
+<input id="l" type="url" placeholder="Ou cole um link do Cifra Club">
+<button id="abrir">Abrir o link colado</button>
+</main>
+<div id="palco"><div id="barra"><span id="titulo"></span><button id="fechar">✕</button></div>
+<div id="diag" style="padding:8px;background:#ffe9b0;font-size:14px">Envio: ainda não tocou · Recebidos: 0</div>
+<iframe id="f" title="Cifra" sandbox="allow-scripts allow-same-origin"></iframe>
+<button id="exibir">📡 EXIBIR</button></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyB8XorTQASMD51JbYEXIBTW6PYeq7BGRTU",authDomain:"canto-das-pretas.firebaseapp.com",databaseURL:"https://canto-das-pretas-default-rtdb.firebaseio.com",projectId:"canto-das-pretas",appId:"1:454913796929:web:44550491a32d50cc8bcfc0"});
+var envio='ainda não tocou',recebidos=0,canal='conectando',atual='',ref=firebase.database().ref('teste_exibir'),inicio=0;
+function $(i){return document.getElementById(i);}
+function diag(){$('diag').textContent='Canal: '+canal+' · Envio: '+envio+' · Recebidos: '+recebidos;
+$('estado').textContent=canal;}
+function valido(t){try{var u=new URL(String(t).trim());return u.protocol==='https:'&&/^(www\.|m\.)?cifraclub\.com\.br$/.test(u.hostname)?u.href:'';}catch(e){return '';}}
+function abrir(link,aviso){var u=valido(link);if(!u)return false;atual=u;
+$('titulo').textContent=aviso+' · Fonte: Cifra Club';$('f').src=u;$('palco').style.display='flex';return true;}
+[].forEach.call(document.querySelectorAll('[data-u]'),function(b){b.onclick=function(){abrir(b.dataset.u,'Só na sua tela');};});
+$('abrir').onclick=function(){if(!abrir($('l').value,'Só na sua tela'))alert('Cole um link do Cifra Club');};
+$('fechar').onclick=function(){$('palco').style.display='none';$('f').removeAttribute('src');};
+$('exibir').onclick=function(){envio='enviando…';diag();
+ref.set({link:atual,ts:firebase.database.ServerValue.TIMESTAMP}).then(function(){envio='✓ saiu';diag();})
+.catch(function(e){envio='❌ não saiu ('+e.code+')';diag();});};
+$('entrar').onclick=function(){firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){$('estado').textContent='❌ Login: '+e.code;});};
+function ouvir(){ref.off();firebase.database().ref('.info/serverTimeOffset').once('value').then(function(o){
+inicio=Date.now()+(o.val()||0);
+ref.on('value',function(s){canal='🟢 Conectado';var v=s.val();
+if(v&&v.ts>inicio-5000){recebidos++;abrir(v.link,'📡 No ar');}diag();},
+function(e){canal='🔴 Sem permissão ('+e.code+'). Falta a regra no Firebase.';diag();});});}
+firebase.auth().onAuthStateChanged(function(u){$('entrar').style.display=u?'none':'block';
+if(u){canal='conectando como '+u.email;diag();ouvir();}else{canal='Entre com sua conta do app';diag();}});
+</script></body></html>
