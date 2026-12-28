@@ -10913,15 +10913,15 @@ u['historico/'+atual.split('#')[0].replace(/^https:\/\/[^\/]+/,'').replace(/[^A-
 ref().update(u).then(function(){status.textContent='✓ Exibida para todas';}).catch(function(e){status.textContent='❌ Não saiu ('+e.code+')';});}
 function botaoCifra(l,rotulo){var b=el('button',rotulo,BT);b.onclick=function(){abrir(l,'Só na sua tela');};return b;}
 function achados(data){var vistos={},out=[];(data.content||[]).forEach(function(b){if(b.type!=='web_search_tool_result'||!Array.isArray(b.content))return;
-b.content.forEach(function(r){try{var u=new URL(r.url);if(u.protocol!=='https:')return;var cc=/(^|\.)cifraclub\.com\.br$/.test(u.hostname),cf=/(^|\.)cifras\.com\.br$/.test(u.hostname);if(!cc&&!cf)return;
+b.content.forEach(function(r){try{var u=new URL(r.url);if(u.protocol!=='https:')return;var cc=/(^|\.)cifraclub\.com\.br$/.test(u.hostname),cf=/(^|\.)cifras\.com\.br$/.test(u.hostname);if(!cc)return;
 var path=u.pathname.replace(/\/letra\/?$/,'/').replace(/\/imprimir\.html$/,'/');if(path.split('/').filter(Boolean).length<2)return;
-var l='https://'+u.hostname+path;if(!vistos[l]){vistos[l]=1;out.push({link:l,cc:cc,titulo:r.title||l});}}catch(e){}});});return out;}
+var l='https://'+u.hostname+path;if(!vistos[l]){vistos[l]=1;out.push({link:l,cc:cc,titulo:(r.title||l).replace(/\s*\(letra da música\)/i,'').replace(/\s*-\s*Cifra Club\s*$/i,'')});}}catch(e){}});});return out;}
 async function pesquisar(){var t=q.value.trim();if(!t)return;res.textContent='';aviso.textContent='Buscando…';
 noSite.href='https://www.cifraclub.com.br/?q='+encodeURIComponent(t);
 try{var k;try{k=(await firebase.database().ref('config/anthropicKey').once('value')).val();}catch(e){}
 if(!k){aviso.textContent='A busca automática usa a chave da proprietária. Use a busca no site e cole o link.';return;}
 var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:300,tools:[{type:'web_search_20250305',name:'web_search',max_uses:2,allowed_domains:['cifraclub.com.br','cifras.com.br']}],
+body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:300,tools:[{type:'web_search_20250305',name:'web_search',max_uses:2,allowed_domains:['cifraclub.com.br']}],
 system:'Pesquise a página da cifra da música pedida (nome ou trecho da letra). Não transcreva letra nem acordes. Responda apenas: ok.',messages:[{role:'user',content:'cifra '+t}]})});
 var d=await r.json();if(!r.ok)throw new Error((d.error&&d.error.message)||('código '+r.status));
 var l=achados(d);aviso.textContent=l.length?'Toque para abrir:':'Nada encontrado. Tente outro trecho ou use a busca no site.';
